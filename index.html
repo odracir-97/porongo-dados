@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rolador de Dados</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --accent-color: #e74c3c;
+            --success-color: #2ecc71;
+            --light-color: #ecf0f1;
+            --dark-color: #34495e;
+            --text-color: #333;
+            --border-radius: 8px;
+            --box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: var(--text-color);
+            line-height: 1.6;
+            padding: 20px;
+        }
+        
+        .container {
+            display: flex;
+            max-width: 1400px;
+            margin: 0 auto;
+            gap: 20px;
+            height: calc(100vh - 40px);
+        }
+        
+        .column {
+            background-color: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            padding: 20px;
+            overflow-y: auto;
+        }
+        
+        .left-column {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .middle-column {
+            flex: 1;
+        }
+        
+        .right-column {
+            flex: 1;
+        }
+        
+        h2 {
+            color: var(--primary-color);
+            margin-bottom: 15px;
+            font-weight: 600;
+            border-bottom: 2px solid var(--light-color);
+            padding-bottom: 8px;
+        }
+        
+        .custom-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        
+        .custom-button {
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            border-radius: var(--border-radius);
+            padding: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 500;
+            position: relative;
+        }
+        
+        .custom-button:hover {
+            background-color: var(--dark-color);
+            transform: translateY(-2px);
+        }
+        
+        .custom-button.edit-mode {
+            background-color: var(--accent-color);
+        }
+        
+        .edit-icon {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+        }
+        
+        .standard-dice {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+        
+        .dice-button {
+            background-color: var(--light-color);
+            color: var(--dark-color);
+            border: none;
+            border-radius: var(--border-radius);
+            padding: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 500;
+        }
+        
+        .dice-button:hover {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+        
+        textarea {
+            width: 100%;
+            height: calc(100% - 40px);
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: var(--border-radius);
+            resize: none;
+            font-size: 16px;
+            line-height: 1.5;
+        }
+        
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: calc(100% - 40px);
+        }
+        
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: var(--border-radius);
+            padding: 15px;
+            margin-bottom: 10px;
+            background-color: #f9f9f9;
+        }
+        
+        .chat-input {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .chat-input input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: var(--border-radius);
+        }
+        
+        .chat-input button {
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            border-radius: var(--border-radius);
+            padding: 10px 15px;
+            cursor: pointer;
+        }
+        
+        .message {
+            margin-bottom: 10px;
+            padding: 8px 12px;
+            border-radius: var(--border-radius);
+            background-color: white;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+        
+        .system-message {
+            background-color: #e8f4fd;
+            border-left: 3px solid var(--secondary-color);
+        }
+        
+        .user-message {
+            background-color: #f0f8f0;
+            border-left: 3px solid #2ecc71;
+        }
+        
+        .roll-result {
+            font-weight: bold;
+            color: var(--text-color);
+        }
+        
+        .min-value {
+            color: var(--accent-color);
+            font-weight: bold;
+        }
+        
+        .max-value {
+            color: var(--success-color);
+            font-weight: bold;
+        }
+        
+        .critical-success {
+            background-color: rgba(46, 204, 113, 0.1);
+            border-left: 3px solid var(--success-color);
+        }
+        
+        .critical-failure {
+            background-color: rgba(231, 76, 60, 0.1);
+            border-left: 3px solid var(--accent-color);
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background-color: white;
+            padding: 25px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .modal h3 {
+            margin-bottom: 15px;
+            color: var(--primary-color);
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: var(--border-radius);
+        }
+        
+        .critical-settings {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .critical-settings h4 {
+            grid-column: 1 / -1;
+            margin: 10px 0 5px;
+            color: var(--primary-color);
+        }
+        
+        .critical-note {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+            grid-column: 1 / -1;
+        }
+        
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .btn {
+            padding: 10px 15px;
+            border: none;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+        
+        .btn-primary {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+        
+        .btn-secondary {
+            background-color: var(--light-color);
+            color: var(--dark-color);
+        }
+        
+        .btn:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+        
+        @media (max-width: 900px) {
+            .container {
+                flex-direction: column;
+                height: auto;
+            }
+            
+            .custom-buttons {
+                grid-template-columns: 1fr;
+            }
+            
+            .critical-settings {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Coluna da Esquerda - Botões de Dados -->
+        <div class="column left-column">
+            <div class="custom-dice-section">
+                <h2>Botões Personalizáveis</h2>
+                <div class="custom-buttons" id="custom-buttons">
+                    <!-- Botões personalizáveis serão gerados aqui -->
+                </div>
+            </div>
+            
+            <div class="standard-dice-section">
+                <h2>Dados Padrão</h2>
+                <div class="standard-dice">
+                    <button class="dice-button" onclick="rollStandardDice(4)">d4</button>
+                    <button class="dice-button" onclick="rollStandardDice(6)">d6</button>
+                    <button class="dice-button" onclick="rollStandardDice(8)">d8</button>
+                    <button class="dice-button" onclick="rollStandardDice(10)">d10</button>
+                    <button class="dice-button" onclick="rollStandardDice(12)">d12</button>
+                    <button class="dice-button" onclick="rollStandardDice(20)">d20</button>
+                    <button class="dice-button" onclick="rollStandardDice(100)">d100</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Coluna do Meio - Caixa de Texto -->
+        <div class="column middle-column">
+            <h2>Anotações</h2>
+            <textarea id="notes" placeholder="Use este espaço para fazer anotações sobre suas rolagens ou sessões de jogo..."></textarea>
+        </div>
+        
+        <!-- Coluna da Direita - Chat de Rolagens -->
+        <div class="column right-column">
+            <h2>Histórico de Rolagens</h2>
+            <div class="chat-container">
+                <div class="chat-messages" id="chat-messages">
+                    <div class="message system-message">
+                        Sistema: Bem-vindo ao Rolador de Dados! Todas as suas rolagens aparecerão aqui.
+                    </div>
+                </div>
+                <div class="chat-input">
+                    <input type="text" id="chat-input" placeholder="Digite uma mensagem...">
+                    <button onclick="sendMessage()">Enviar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para editar botões personalizáveis -->
+    <div class="modal" id="edit-modal">
+        <div class="modal-content">
+            <h3>Configurar Botão Personalizado</h3>
+            <form id="button-form">
+                <div class="form-group">
+                    <label for="button-name">Nome do Teste</label>
+                    <input type="text" id="button-name" placeholder="Ex: Ataque, Percepção, etc." required>
+                </div>
+                <div class="form-group">
+                    <label for="dice-quantity">Número de Dados</label>
+                    <input type="number" id="dice-quantity" min="1" max="10" value="1" required>
+                </div>
+                <div class="form-group">
+                    <label for="dice-type">Tipo de Dado</label>
+                    <select id="dice-type" required>
+                        <option value="4">d4</option>
+                        <option value="6">d6</option>
+                        <option value="8">d8</option>
+                        <option value="10">d10</option>
+                        <option value="12">d12</option>
+                        <option value="20" selected>d20</option>
+                        <option value="100">d100</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="dice-bonus">Bônus (pode ser negativo)</label>
+                    <input type="number" id="dice-bonus" value="0">
+                </div>
+                
+                <div class="critical-settings">
+                    <h4>Configurações de Críticos</h4>
+                    
+                    <div class="form-group">
+                        <label for="critical-success">Acerto Crítico (máx.)</label>
+                        <input type="number" id="critical-success" min="1" max="100" placeholder="Padrão: valor máximo">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="critical-failure">Falha Crítica (mín.)</label>
+                        <input type="number" id="critical-failure" min="1" max="100" placeholder="Padrão: valor mínimo">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="custom-success">Acerto Crítico Personalizado</label>
+                        <input type="text" id="custom-success" placeholder="Ex: 20,19 (separar por vírgula)">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="custom-failure">Falha Crítica Personalizada</label>
+                        <input type="text" id="custom-failure" placeholder="Ex: 1,2 (separar por vírgula)">
+                    </div>
+                    
+                    <div class="critical-note">
+                        Deixe em branco para usar os valores padrão (máximo para acerto crítico, mínimo para falha crítica).
+                        Para múltiplos valores, separe por vírgulas.
+                    </div>
+                </div>
+                
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Array para armazenar os botões personalizados
+        let customButtons = [
+            { 
+                id: 1, 
+                name: "Ataque", 
+                quantity: 1, 
+                type: 20, 
+                bonus: 0,
+                criticalSuccess: null,
+                criticalFailure: null,
+                customSuccess: null,
+                customFailure: null
+            },
+            { 
+                id: 2, 
+                name: "Ataque +5", 
+                quantity: 1, 
+                type: 20, 
+                bonus: 5,
+                criticalSuccess: null,
+                criticalFailure: null,
+                customSuccess: null,
+                customFailure: null
+            },
+            { 
+                id: 3, 
+                name: "Dano", 
+                quantity: 2, 
+                type: 6, 
+                bonus: 0,
+                criticalSuccess: null,
+                criticalFailure: null,
+                customSuccess: null,
+                customFailure: null
+            },
+            { 
+                id: 4, 
+                name: "Dano Crítico", 
+                quantity: 3, 
+                type: 6, 
+                bonus: 0,
+                criticalSuccess: null,
+                criticalFailure: null,
+                customSuccess: null,
+                customFailure: null
+            },
+            { 
+                id: 5, 
+                name: "Percepção", 
+                quantity: 1, 
+                type: 20, 
+                bonus: 2,
+                criticalSuccess: null,
+                criticalFailure: null,
+                customSuccess: null,
+                customFailure: null
+            },
+            { 
+                id: 6, 
+                name: "Intimidação", 
+                quantity: 1, 
+                type: 20, 
+                bonus: 3,
+                criticalSuccess: null,
+                criticalFailure: null,
+                customSuccess: null,
+                customFailure: null
+            }
+        ];
+        
+        // Variáveis para controle do modal
+        let currentEditingButton = null;
+        const modal = document.getElementById('edit-modal');
+        const buttonForm = document.getElementById('button-form');
+        
+        // Inicializar a interface
+        document.addEventListener('DOMContentLoaded', function() {
+            renderCustomButtons();
+            
+            // Configurar evento de submit do formulário
+            buttonForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                saveButtonConfig();
+            });
+        });
+        
+        // Renderizar os botões personalizados na tela
+        function renderCustomButtons() {
+            const container = document.getElementById('custom-buttons');
+            container.innerHTML = '';
+            
+            customButtons.forEach(button => {
+                const buttonElement = document.createElement('button');
+                buttonElement.className = 'custom-button';
+                buttonElement.innerHTML = `
+                    ${button.name}
+                    <div class="edit-icon" onclick="editButton(${button.id})">✏️</div>
+                `;
+                
+                // Configurar o clique para rolar os dados
+                buttonElement.addEventListener('click', function(e) {
+                    // Não executar a rolagem se o clique foi no ícone de edição
+                    if (!e.target.classList.contains('edit-icon')) {
+                        rollCustomDice(button);
+                    }
+                });
+                
+                container.appendChild(buttonElement);
+            });
+        }
+        
+        // Abrir modal para editar um botão
+        function editButton(buttonId) {
+            const button = customButtons.find(b => b.id === buttonId);
+            if (button) {
+                currentEditingButton = buttonId;
+                
+                // Preencher o formulário com os dados atuais
+                document.getElementById('button-name').value = button.name;
+                document.getElementById('dice-quantity').value = button.quantity;
+                document.getElementById('dice-type').value = button.type;
+                document.getElementById('dice-bonus').value = button.bonus;
+                document.getElementById('critical-success').value = button.criticalSuccess || '';
+                document.getElementById('critical-failure').value = button.criticalFailure || '';
+                document.getElementById('custom-success').value = button.customSuccess || '';
+                document.getElementById('custom-failure').value = button.customFailure || '';
+                
+                // Mostrar o modal
+                modal.style.display = 'flex';
+            }
+        }
+        
+        // Fechar o modal
+        function closeModal() {
+            modal.style.display = 'none';
+            currentEditingButton = null;
+        }
+        
+        // Salvar a configuração do botão
+        function saveButtonConfig() {
+            if (currentEditingButton) {
+                const buttonIndex = customButtons.findIndex(b => b.id === currentEditingButton);
+                
+                if (buttonIndex !== -1) {
+                    // Atualizar o botão existente
+                    customButtons[buttonIndex] = {
+                        id: currentEditingButton,
+                        name: document.getElementById('button-name').value,
+                        quantity: parseInt(document.getElementById('dice-quantity').value),
+                        type: parseInt(document.getElementById('dice-type').value),
+                        bonus: parseInt(document.getElementById('dice-bonus').value),
+                        criticalSuccess: document.getElementById('critical-success').value ? 
+                            parseInt(document.getElementById('critical-success').value) : null,
+                        criticalFailure: document.getElementById('critical-failure').value ? 
+                            parseInt(document.getElementById('critical-failure').value) : null,
+                        customSuccess: document.getElementById('custom-success').value || null,
+                        customFailure: document.getElementById('custom-failure').value || null
+                    };
+                    
+                    // Re-renderizar os botões
+                    renderCustomButtons();
+                    
+                    // Fechar o modal
+                    closeModal();
+                }
+            }
+        }
+        
+        // Função para rolar dados personalizados
+        function rollCustomDice(button) {
+            let total = 0;
+            let rolls = [];
+            let isCriticalSuccess = false;
+            let isCriticalFailure = false;
+            
+            for (let i = 0; i < button.quantity; i++) {
+                const roll = Math.floor(Math.random() * button.type) + 1;
+                rolls.push(roll);
+                total += roll;
+                
+                // Verificar se é um crítico
+                if (isCriticalRoll(roll, button)) {
+                    if (isSuccessCritical(roll, button)) {
+                        isCriticalSuccess = true;
+                    } else {
+                        isCriticalFailure = true;
+                    }
+                }
+            }
+            
+            total += button.bonus;
+            
+            let resultText = `${button.name}: ${button.quantity}d${button.type}`;
+            if (button.bonus > 0) {
+                resultText += ` + ${button.bonus}`;
+            } else if (button.bonus < 0) {
+                resultText += ` - ${Math.abs(button.bonus)}`;
+            }
+            
+            // Formatar os resultados com cores
+            const formattedRolls = rolls.map(roll => {
+                if (roll === 1) return `<span class="min-value">${roll}</span>`;
+                if (roll === button.type) return `<span class="max-value">${roll}</span>`;
+                return `<span class="roll-result">${roll}</span>`;
+            }).join(', ');
+            
+            resultText += ` = [${formattedRolls}]`;
+            if (button.bonus !== 0) {
+                resultText += ` + ${button.bonus} = <span class="roll-result">${total}</span>`;
+            } else {
+                resultText += ` = <span class="roll-result">${total}</span>`;
+            }
+            
+            // Adicionar indicador de crítico
+            if (isCriticalSuccess) {
+                resultText += ' <strong>(ACERTO CRÍTICO!)</strong>';
+            } else if (isCriticalFailure) {
+                resultText += ' <strong>(FALHA CRÍTICA!)</strong>';
+            }
+            
+            addToChat(resultText, 'system', isCriticalSuccess, isCriticalFailure);
+        }
+        
+        // Verificar se um valor é um crítico
+        function isCriticalRoll(roll, button) {
+            // Verificar acerto crítico personalizado
+            if (button.customSuccess) {
+                const successValues = button.customSuccess.split(',').map(val => parseInt(val.trim()));
+                if (successValues.includes(roll)) return true;
+            }
+            
+            // Verificar falha crítica personalizada
+            if (button.customFailure) {
+                const failureValues = button.customFailure.split(',').map(val => parseInt(val.trim()));
+                if (failureValues.includes(roll)) return true;
+            }
+            
+            // Verificar acerto crítico por valor
+            if (button.criticalSuccess && roll >= button.criticalSuccess) return true;
+            
+            // Verificar falha crítica por valor
+            if (button.criticalFailure && roll <= button.criticalFailure) return true;
+            
+            // Valores padrão (máximo e mínimo)
+            if (roll === button.type || roll === 1) return true;
+            
+            return false;
+        }
+        
+        // Determinar se é um acerto crítico ou falha crítica
+        function isSuccessCritical(roll, button) {
+            // Verificar acerto crítico personalizado
+            if (button.customSuccess) {
+                const successValues = button.customSuccess.split(',').map(val => parseInt(val.trim()));
+                if (successValues.includes(roll)) return true;
+            }
+            
+            // Verificar falha crítica personalizada
+            if (button.customFailure) {
+                const failureValues = button.customFailure.split(',').map(val => parseInt(val.trim()));
+                if (failureValues.includes(roll)) return false;
+            }
+            
+            // Verificar acerto crítico por valor
+            if (button.criticalSuccess && roll >= button.criticalSuccess) return true;
+            
+            // Verificar falha crítica por valor
+            if (button.criticalFailure && roll <= button.criticalFailure) return false;
+            
+            // Valores padrão
+            return roll === button.type;
+        }
+        
+        // Função para rolar dados padrão
+        function rollStandardDice(sides) {
+            const roll = Math.floor(Math.random() * sides) + 1;
+            
+            let rollDisplay = roll;
+            if (roll === 1) {
+                rollDisplay = `<span class="min-value">${roll}</span>`;
+            } else if (roll === sides) {
+                rollDisplay = `<span class="max-value">${roll}</span>`;
+            } else {
+                rollDisplay = `<span class="roll-result">${roll}</span>`;
+            }
+            
+            const resultText = `Rolagem: d${sides} = ${rollDisplay}`;
+            addToChat(resultText, 'system');
+        }
+        
+        // Função para adicionar mensagem ao chat
+        function addToChat(message, type, isCriticalSuccess = false, isCriticalFailure = false) {
+            const chatMessages = document.getElementById('chat-messages');
+            const messageDiv = document.createElement('div');
+            
+            let messageClass = `message ${type}-message`;
+            if (isCriticalSuccess) {
+                messageClass += ' critical-success';
+            } else if (isCriticalFailure) {
+                messageClass += ' critical-failure';
+            }
+            
+            messageDiv.className = messageClass;
+            messageDiv.innerHTML = message;
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+        
+        // Função para enviar mensagem no chat
+        function sendMessage() {
+            const chatInput = document.getElementById('chat-input');
+            const message = chatInput.value.trim();
+            
+            if (message) {
+                addToChat(`Você: ${message}`, 'user');
+                chatInput.value = '';
+            }
+        }
+        
+        // Permitir enviar mensagem com Enter
+        document.getElementById('chat-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+        
+        // Fechar modal ao clicar fora dele
+        window.addEventListener('click', function(e) {
+            if (e.target === modal) {
+                closeModal();
+            }
+        });
+        
+        // Exemplo de rolagem inicial
+        setTimeout(() => {
+            addToChat('Sistema: Clique em qualquer botão de dados para começar a rolar!', 'system');
+        }, 1000);
+    </script>
+</body>
+</html>
